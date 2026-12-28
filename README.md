@@ -5,8 +5,8 @@ A Gemini-powered AI chat assistant with a responsive chat interface. The API key
 ## Deploy to Vercel
 
 1. Import this repository into Vercel.
-2. In **Project Settings → Environment Variables**, add `GEMINI_API_KEY` with your Google AI Studio API key.
-3. Optionally add `GEMINI_MODEL` (defaults to `gemini-2.5-flash`).
+2. In **Project Settings → Environment Variables**, add `GEMINI_API_KEY` with your rotated Google AI Studio API key.
+3. Optionally add `GEMINI_MODEL` (defaults to `gemini-4-hydrogen`).
 4. Deploy. The web app is served from `public/`; its serverless chat API is at `/api/chat`.
 
 No build command or third-party packages are required. The UI is branded KuRuMi Agent and displays N1SA9EDITZ as its owner.
