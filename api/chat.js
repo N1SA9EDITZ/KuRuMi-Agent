@@ -43,49 +43,45 @@ export default async function handler(request, response) {
     return response.status(500).json({ error: "The AI service is not configured yet." });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions";
+  const primary = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
+  const fallback = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
+  const input = [
+    "You are KuRuMi Agent, a helpful, clear, and friendly AI assistant. Answer in the language the user uses. Be accurate, acknowledge uncertainty, and format responses so they are easy to read.",
+    "",
+    ...transcript,
+    "KuRuMi Agent:",
+  ].join("\n");
 
-  try {
-    const apiResponse = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        model,
-        input: [
-          "You are KuRuMi Agent, a helpful, clear, and friendly AI assistant. Answer in the language the user uses. Be accurate, acknowledge uncertainty, and format responses so they are easy to read.",
-          "",
-          ...transcript,
-          "KuRuMi Agent:",
-        ].join("\n"),
-      }),
-      signal: AbortSignal.timeout(55_000),
-    });
+  // Main model first; if it is slow or busy, try the fallback model.
+  for (const [model, timeout] of [[primary, 30_000], [fallback, 20_000]]) {
+    try {
+      const apiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ model, input, generation_config: { thinking_level: "low" } }),
+        signal: AbortSignal.timeout(timeout),
+      });
 
-    if (!apiResponse.ok) {
-      const details = (await apiResponse.text()).slice(0, 400);
-      console.error("Gemini API request failed:", apiResponse.status, details);
-      return response.status(502).json({ error: "KuRuMi Agent could not get a reply. Please try again." });
-    }
+      if (!apiResponse.ok) {
+        const details = (await apiResponse.text()).slice(0, 400);
+        console.error("Gemini API request failed:", model, apiResponse.status, details);
+        continue;
+      }
 
-    const data = await apiResponse.json();
-    const text =
-      data.outputs
-        ?.filter((output) => output.type === "text")
-        .map((output) => output.text ?? "")
+      const data = await apiResponse.json();
+      // The reply is inside steps[] -> model_output -> content[] -> text.
+      const text = (data.steps ?? [])
+        .filter((step) => step.type === "model_output")
+        .flatMap((step) => step.content ?? [])
+        .filter((part) => part.type === "text")
+        .map((part) => part.text ?? "")
         .join("")
-        .trim() ||
-      data.output_text?.trim() ||
-      data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
-    if (!text) {
-      return response.status(502).json({ error: "The AI returned an empty reply. Please try again." });
+        .trim();
+      if (text) return response.status(200).json({ reply: text });
+      console.error("Empty reply:", model, data.status);
+    } catch (error) {
+      console.error("Chat request failed:", model, error.name, error.message);
     }
-    return response.status(200).json({ reply: text });
-  } catch (error) {
-    console.error("Chat request failed:", error);
-    return response.status(502).json({ error: "Could not reach the AI service. Please try again." });
   }
+  return response.status(502).json({ error: "KuRuMi Agent could not get a reply. Please try again." });
 }
