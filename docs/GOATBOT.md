@@ -8,6 +8,8 @@ https://<your-vercel-domain>/api/chat
 
 Replace `<your-vercel-domain>` with the Vercel domain shown in the project dashboard. For example, if the site is `https://kurumi-agent.vercel.app`, the API URL is `https://kurumi-agent.vercel.app/api/chat`.
 
+The server calls Google's Gemini Interactions API at `https://generativelanguage.googleapis.com/v1beta/interactions`, using `gemini-4-hydrogen` by default. Set `GEMINI_API_KEY` in Vercel to a valid, private key. You can override the model with the `GEMINI_MODEL` environment variable.
+
 ## JSON API
 
 - Method: `POST`
