@@ -13,7 +13,7 @@ export default async function handler(request, response) {
     return response.status(400).json({ error: `Send between 1 and ${MAX_MESSAGES} messages.` });
   }
 
-  const contents = [];
+  const transcript = [];
   let historyLength = 0;
   for (const message of messages) {
     if (
@@ -29,10 +29,11 @@ export default async function handler(request, response) {
     if (historyLength > MAX_HISTORY_LENGTH) {
       return response.status(400).json({ error: "This conversation is too long. Start a new chat." });
     }
-    contents.push({ role: message.role, parts: [{ text: message.text.trim() }] });
+    const speaker = message.role === "user" ? "User" : "KuRuMi Agent";
+    transcript.push(`${speaker}: ${message.text.trim()}`);
   }
 
-  if (contents.at(-1).role !== "user") {
+  if (messages.at(-1).role !== "user") {
     return response.status(400).json({ error: "The last message must be from the user." });
   }
 
@@ -42,9 +43,8 @@ export default async function handler(request, response) {
     return response.status(500).json({ error: "The AI service is not configured yet." });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  const endpoint =
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const model = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
+  const endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
   try {
     const apiResponse = await fetch(endpoint, {
@@ -54,13 +54,13 @@ export default async function handler(request, response) {
         "x-goog-api-key": apiKey,
       },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{
-            text: "You are KuRuMi Agent, a helpful, clear, and friendly AI assistant. Answer in the language the user uses. Be accurate, acknowledge uncertainty, and format responses so they are easy to read.",
-          }],
-        },
-        generationConfig: { temperature: 0.7 },
-        contents,
+        model,
+        input: [
+          "You are KuRuMi Agent, a helpful, clear, and friendly AI assistant. Answer in the language the user uses. Be accurate, acknowledge uncertainty, and format responses so they are easy to read.",
+          "",
+          ...transcript,
+          "KuRuMi Agent:",
+        ].join("\n"),
       }),
       signal: AbortSignal.timeout(55_000),
     });
@@ -72,7 +72,14 @@ export default async function handler(request, response) {
     }
 
     const data = await apiResponse.json();
-    const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("");
+    const text =
+      data.outputs
+        ?.filter((output) => output.type === "text")
+        .map((output) => output.text ?? "")
+        .join("")
+        .trim() ||
+      data.output_text?.trim() ||
+      data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
     if (!text) {
       return response.status(502).json({ error: "The AI returned an empty reply. Please try again." });
     }
