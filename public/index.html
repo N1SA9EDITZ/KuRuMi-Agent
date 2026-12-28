@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#13141a">
+    <title>KuRuMi Agent — AI Assistant</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #13141a;
+        color: #e8e9ef;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      button, textarea { font: inherit; }
+      button { color: inherit; }
+      .app { display: flex; min-height: 100vh; }
+      .sidebar { display: flex; flex: 0 0 264px; flex-direction: column; padding: 22px 14px 16px; background: #1b1c22; }
+      .brand { display: flex; align-items: center; gap: 11px; padding: 2px 9px 26px; }
+      .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; background: linear-gradient(140deg, #9a7cff, #5ac6d5); color: #11131a; font-size: 19px; font-weight: 850; }
+      .brand-name { font-size: 16px; font-weight: 680; letter-spacing: -.025em; }
+      .new-chat { display: flex; align-items: center; gap: 11px; width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: #292a31; color: #e5e5eb; cursor: pointer; text-align: left; transition: background .18s; }
+      .new-chat:hover { background: #34353d; }
+      .new-chat .plus { font-size: 20px; font-weight: 300; }
+      .sidebar-note { margin: 25px 10px 0; color: #878995; font-size: 12px; line-height: 1.65; }
+      .sidebar-bottom { margin-top: auto; padding: 14px 10px 2px; border-top: 1px solid #303139; }
+      .owner-label { margin-bottom: 5px; color: #858792; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+      .owner-name { font-size: 13px; font-weight: 600; }
+      .workspace { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 28px; }
+      .model-name { color: #b7b8c2; font-size: 14px; }
+      .model-name span { margin-left: 5px; color: #838591; font-size: 12px; }
+      .top-owner { display: none; color: #a9aab4; font-size: 12px; }
+      .conversation { display: flex; width: min(800px, 100%); flex: 1; flex-direction: column; gap: 23px; margin: 0 auto; padding: 36px 26px 190px; }
+      .welcome { margin: auto 0; padding-bottom: 60px; text-align: center; }
+      .welcome-icon { display: grid; width: 54px; height: 54px; place-items: center; margin: 0 auto 23px; border: 1px solid #3a3b47; border-radius: 19px; background: linear-gradient(145deg, #252733, #1d2027); color: #b6a4ff; font-size: 25px; }
+      h1 { margin: 0; color: #f0eff5; font-size: clamp(29px, 5vw, 42px); font-weight: 540; letter-spacing: -.045em; }
+      .welcome p { margin: 11px 0 28px; color: #a0a1ac; font-size: 15px; }
+      .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(610px, 100%); margin: 0 auto; }
+      .suggestion { min-height: 74px; padding: 13px 15px; border: 1px solid #353640; border-radius: 13px; background: #1a1b22; color: #c5c6cf; cursor: pointer; text-align: left; font-size: 13px; line-height: 1.45; transition: border-color .2s, background .2s; }
+      .suggestion:hover { border-color: #67647b; background: #22232c; }
+      .suggestion strong { display: block; margin-bottom: 4px; color: #e0dfff; font-size: 12px; font-weight: 650; }
+      .message { display: flex; flex-direction: column; gap: 9px; max-width: 88%; }
+      .message.user { align-self: flex-end; align-items: flex-end; }
+      .message.assistant { align-self: flex-start; width: 100%; max-width: 100%; }
+      .message-label { color: #898b96; font-size: 11px; }
+      .message-body { padding: 13px 16px; border-radius: 16px; background: #25262e; color: #e5e5eb; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .message.user .message-body { background: #34313f; }
+      .message.assistant .message-body { padding: 0; background: transparent; }
+      .message.error .message-body { color: #ffabb7; }
+      .composer-dock { position: fixed; right: 0; bottom: 0; left: 264px; padding: 30px 26px 17px; background: linear-gradient(transparent, #13141a 23%); }
+      .composer-wrap { width: min(800px, 100%); margin: 0 auto; }
+      .composer { display: flex; align-items: flex-end; gap: 12px; padding: 13px 13px 13px 17px; border: 1px solid #41424c; border-radius: 22px; background: #202127; box-shadow: 0 8px 35px #0003; transition: border-color .2s; }
+      .composer:focus-within { border-color: #77718d; }
+      textarea { width: 100%; max-height: 180px; min-height: 30px; resize: none; border: 0; outline: 0; background: transparent; color: #eeeef3; font-size: 14px; line-height: 1.55; }
+      textarea::placeholder { color: #8d8e98; }
+      .send { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 0; border-radius: 13px; background: #ded9f7; color: #22202c; cursor: pointer; font-size: 18px; transition: background .2s, opacity .2s; }
+      .send:hover:not(:disabled) { background: #fff; }
+      .send:disabled { opacity: .4; cursor: not-allowed; }
+      .disclaimer { margin: 10px 0 0; color: #777985; font-size: 10px; text-align: center; }
+      .typing { display: inline-flex; gap: 5px; padding: 11px 2px; }
+      .typing i { width: 6px; height: 6px; border-radius: 50%; background: #a5a1b9; animation: pulse 1s infinite ease-in-out; }
+      .typing i:nth-child(2) { animation-delay: .15s; }
+      .typing i:nth-child(3) { animation-delay: .3s; }
+      @keyframes pulse { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+      @media (max-width: 700px) {
+        .sidebar { display: none; }
+        .topbar { min-height: 58px; padding: 0 18px; }
+        .top-owner { display: block; }
+        .conversation { padding: 24px 18px 180px; }
+        .welcome { padding-bottom: 35px; }
+        .welcome p { font-size: 14px; }
+        .composer-dock { left: 0; padding: 24px 14px 12px; }
+        .suggestions { gap: 8px; }
+        .suggestion { min-height: 70px; padding: 11px; font-size: 12px; }
+      }
+      @media (max-width: 380px) { .suggestions { grid-template-columns: 1fr; } }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">K</div>
+          <div class="brand-name">KuRuMi Agent</div>
+        </div>
+        <button id="new-chat" class="new-chat" type="button"><span class="plus" aria-hidden="true">＋</span> New chat</button>
+        <p class="sidebar-note">Ask anything, explore ideas, or work through a problem together.</p>
+        <div class="sidebar-bottom">
+          <div class="owner-label">Created by</div>
+          <div class="owner-name">N1SA9EDITZ</div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div class="model-name">KuRuMi Agent <span>· Gemini</span></div>
+          <div class="top-owner">N1SA9EDITZ</div>
+        </header>
+
+        <section id="conversation" class="conversation" aria-live="polite">
+          <div id="welcome" class="welcome">
+            <div class="welcome-icon" aria-hidden="true">✦</div>
+            <h1>Hi, N1SA9EDITZ</h1>
+            <p>What would you like to explore today?</p>
+            <div class="suggestions">
+              <button class="suggestion" type="button" data-prompt="Explain a difficult topic simply, with an example."><strong>Learn something</strong>Explain a difficult topic simply</button>
+              <button class="suggestion" type="button" data-prompt="Help me brainstorm creative ideas for a project."><strong>Get creative</strong>Brainstorm ideas for a project</button>
+              <button class="suggestion" type="button" data-prompt="Help me write a clear, polished message about: "><strong>Write something</strong>Draft or improve a message</button>
+              <button class="suggestion" type="button" data-prompt="Help me solve this step by step: "><strong>Solve a problem</strong>Work through it step by step</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="composer-dock">
+          <div class="composer-wrap">
+            <form id="chat-form" class="composer">
+              <textarea id="prompt" rows="1" maxlength="6000" aria-label="Message KuRuMi Agent" placeholder="Message KuRuMi Agent"></textarea>
+              <button id="send" class="send" type="submit" aria-label="Send message">↑</button>
+            </form>
+            <p class="disclaimer">KuRuMi Agent can make mistakes. Check important information.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script>
+      const form = document.querySelector("#chat-form");
+      const input = document.querySelector("#prompt");
+      const sendButton = document.querySelector("#send");
+      const newChatButton = document.querySelector("#new-chat");
+      const conversation = document.querySelector("#conversation");
+      const welcome = document.querySelector("#welcome");
+      let messages = [];
+      let pending = false;
+
+      function scrollToLatest() {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      }
+
+      function addMessage(role, text, isError = false) {
+        const wrapper = document.createElement("article");
+        wrapper.className = `message ${role === "user" ? "user" : "assistant"}${isError ? " error" : ""}`;
+        const label = document.createElement("div");
+        label.className = "message-label";
+        label.textContent = role === "user" ? "You" : "KuRuMi Agent";
+        const body = document.createElement("div");
+        body.className = "message-body";
+        body.textContent = text;
+        wrapper.append(label, body);
+        conversation.append(wrapper);
+        scrollToLatest();
+        return body;
+      }
+
+      function resizeInput() {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+        sendButton.disabled = pending || !input.value.trim();
+      }
+
+      async function sendMessage(text) {
+        const prompt = text.trim();
+        if (!prompt || pending) return;
+        welcome.hidden = true;
+        messages.push({ role: "user", text: prompt });
+        addMessage("user", prompt);
+        input.value = "";
+        pending = true;
+        newChatButton.disabled = true;
+        resizeInput();
+        const replyBox = addMessage("model", "");
+        const loader = document.createElement("span");
+        loader.className = "typing";
+        loader.setAttribute("aria-label", "KuRuMi Agent is thinking");
+        loader.innerHTML = "<i></i><i></i><i></i>";
+        replyBox.append(loader);
+
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "The request failed.");
+          loader.remove();
+          replyBox.textContent = data.reply;
+          messages.push({ role: "model", text: data.reply });
+        } catch (error) {
+          loader.remove();
+          replyBox.textContent = error.message || "Something went wrong. Please try again.";
+          replyBox.parentElement.classList.add("error");
+          messages.pop();
+        } finally {
+          pending = false;
+          newChatButton.disabled = false;
+          resizeInput();
+          input.focus();
+          scrollToLatest();
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        sendMessage(input.value);
+      });
+
+      input.addEventListener("input", resizeInput);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      document.querySelectorAll(".suggestion").forEach((button) => {
+        button.addEventListener("click", () => {
+          const prompt = button.dataset.prompt;
+          if (prompt.endsWith(": ")) {
+            input.value = prompt;
+            input.focus();
+            resizeInput();
+          } else {
+            sendMessage(prompt);
+          }
+        });
+      });
+
+      document.querySelector("#new-chat").addEventListener("click", () => {
+        if (pending) return;
+        messages = [];
+        conversation.replaceChildren(welcome);
+        welcome.hidden = false;
+        input.value = "";
+        resizeInput();
+        input.focus();
+      });
+    </script>
+  </body>
+</html>
